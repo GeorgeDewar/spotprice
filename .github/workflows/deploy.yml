@@ -24,8 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Newer runner images only have the latest patch of each Ruby series, so don't pin .ruby-version's exact patch
       - uses: ruby/setup-ruby@v1
         with:
+          ruby-version: "3.3"
           bundler-cache: true
 
       # Published EMI files never change, so keep them between runs rather than downloading ~150 MB every day
