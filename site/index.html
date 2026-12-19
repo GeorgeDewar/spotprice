@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Spotprice</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/dc.css">
+  <link rel="stylesheet" href="/vendor/nprogress.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/vendor/jquery.min.js"></script>
+  <script src="/vendor/d3.min.js"></script>
+  <script src="/vendor/crossfilter.min.js"></script>
+  <script src="/vendor/reductio.js"></script>
+  <script src="/vendor/dc.js"></script>
+  <script src="/vendor/bootstrap.min.js"></script>
+  <script src="/vendor/nprogress.js"></script>
+  <script src="/js/load_chain.js"></script>
+  <script src="/js/dc_helpers.js"></script>
+  <script src="/js/meta.js"></script>
+</head>
+<body>
+
+<nav class="navbar navbar-default">
+  <div class="container-fluid">
+    <!-- Brand and toggle get grouped for better mobile display -->
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-navbar-collapse-1" aria-expanded="false">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand hidden-xs" href="/">Average electricity spot prices in New Zealand</a>
+      <a class="navbar-brand visible-xs" href="/">Electricity spot prices</a>
+    </div>
+
+    <div class="collapse navbar-collapse" id="bs-navbar-collapse-1">
+      <ul class="nav navbar-nav">
+        <li class="active"><a href="/">Spot prices</a></li>
+        <li><a href="/generation/">Generation</a></li>
+        <li><a href="/about/">About</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <p class="subheading">Showing data for
+    <a href="#" id="gxp-select" data-toggle="modal" data-target="gxp-modal">&hellip;</a>
+    grid exit point from <span class="data-from"></span> to <span class="data-to"></span>. Click and drag to filter the
+    charts below, or click to select days of the week.
+  </p>
+  <div class="row">
+    <div class="col-md-9">
+      <div id="price_by_time_chart" class="chart stacked"></div>
+      <div id="price_by_dom_chart" class="chart stacked"></div>
+    </div>
+    <div class="col-md-3">
+      <div id="options-panel">
+        <legend>Options</legend>
+
+        <strong>Data</strong>
+        <div class="radio">
+          <label><input type="radio" name="display_value" value="average-only" checked="checked">
+            Average only</label>
+        </div>
+        <div class="radio">
+          <label><input type="radio" name="display_value" value="typical-range">
+            Show typical range</label>
+        </div>
+        <div class="radio">
+          <label><input type="radio" name="display_value" value="min-max">
+            Show minimum and maximums</label>
+        </div>
+
+        <strong>Pricing</strong>
+        <div class="radio">
+          <label><input type="radio" name="price_scale" value="dollars-per-mwh" checked="checked">
+            Show $/MWh</label>
+        </div>
+        <div class="radio">
+          <label><input type="radio" name="price_scale" value="cents-per-kwh">
+            Show &cent;/kWh</label>
+        </div>
+
+      </div>
+      <div id="price_by_day_of_week_chart" class="chart">
+        <legend>Day of week</legend>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="gxp-modal" class="modal fade" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="get" action="">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+          <h4 class="modal-title">Select grid exit point</h4>
+        </div>
+        <div class="modal-body">
+          <p>The electricity market is divided into over 100 nodes known as grid exit points (or grid injection points in
+            the case of generation). Spot prices vary slightly between grid exit points, especially when they are in
+            different parts of the country. Some improvements are coming soon that will make it easy to find your
+            grid exit point, but in the meantime if you are not sure, just go with the default option.</p>
+
+          <p>Use the dropdown below to select a grid exit point.</p>
+          <select id="gxp-dropdown" name="node"></select>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">OK</button>
+          <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script src="/js/discovery.js"></script>
+
+<footer class="footer">
+  <div class="container">
+    <p class="text-muted">This visualisation was made by <a href="http://dewar.co.nz">George Dewar</a>. The
+    underlying data is from the
+      <a href="http://www.emi.ea.govt.nz/">Electricity Market Information (EMI)</a> website, and is owned by
+      the <a href="http://www.ea.govt.nz/">Electricity Authority</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
