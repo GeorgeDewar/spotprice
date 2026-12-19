@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Spotprice</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/dc.css">
+  <link rel="stylesheet" href="/vendor/nprogress.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/vendor/jquery.min.js"></script>
+  <script src="/vendor/d3.min.js"></script>
+  <script src="/vendor/crossfilter.min.js"></script>
+  <script src="/vendor/reductio.js"></script>
+  <script src="/vendor/dc.js"></script>
+  <script src="/vendor/bootstrap.min.js"></script>
+  <script src="/vendor/nprogress.js"></script>
+  <script src="/js/load_chain.js"></script>
+  <script src="/js/dc_helpers.js"></script>
+  <script src="/js/meta.js"></script>
+</head>
+<body>
+
+<nav class="navbar navbar-default">
+  <div class="container-fluid">
+    <!-- Brand and toggle get grouped for better mobile display -->
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-navbar-collapse-1" aria-expanded="false">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand hidden-xs" href="/">Average electricity spot prices in New Zealand</a>
+      <a class="navbar-brand visible-xs" href="/">Electricity spot prices</a>
+    </div>
+
+    <div class="collapse navbar-collapse" id="bs-navbar-collapse-1">
+      <ul class="nav navbar-nav">
+        <li><a href="/">Spot prices</a></li>
+        <li><a href="/generation/">Generation</a></li>
+        <li class="active"><a href="/about/">About</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <h1>About</h1>
+  <p>
+    This is an interactive visualisation showing New Zealand's average electricity spot prices in half-hourly
+    increments by time of day over the past year. Prices are shown in dollars per megawatt-hour. If you are a retail
+    consumer of electricity, you're probably used to cents per kilowatt-hour, and you can choose this in .
+  </p>
+  <p>
+    You can select a time range, date range and/or one or more days of the week and the other charts will be filtered
+    accordingly. It's easy to see, overall or during specific periods which times of the day are cheaper or more
+    expensive, and how prices change over the year.
+  </p>
+  <p>
+    This might be particularly useful for Flick customers, as the spot prices shown are what you pay in addition to
+    your lines charges and Flick's charge.
+  </p>
+  <p>This project is open source -
+    <a href="https://github.com/GeorgeDewar/spotprice">check it out on GitHub</a> if you're interested.</p>
+
+  <div class="alert alert-info">
+    <p><strong>NEW: </strong> You can now select to view the "typical range" (which shows one standard deviation
+  above and below the average to help you see how variable prices are at certain times) or minimums and maximums,
+  which is great for spotting price spikes, or unusually cheap periods.</p>
+    <p><strong>NEW: </strong> The new <a href="/generation/">Generation</a> tab helps you see electricity
+    demand (instead of pricing), and where the power is being generated from.</p>
+  </div>
+
+  <h2>Coming soon:</h2>
+  <ul>
+    <li>Moving averages (to make it easier to see overall trends)</li>
+    <li>Overlays of other types of data that affects pricing - e.g. rainfall, temperature</li>
+    <li>Information about different types of generation - you'll be able to see how green the power is at
+    different times</li>
+    <li>Easier selection of your grid exit point</li>
+    <li>And more...</li>
+  </ul>
+
+
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <p class="text-muted">This visualisation was made by <a href="http://dewar.co.nz">George Dewar</a>. The
+    underlying data is from the
+      <a href="http://www.emi.ea.govt.nz/">Electricity Market Information (EMI)</a> website, and is owned by
+      the <a href="http://www.ea.govt.nz/">Electricity Authority</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

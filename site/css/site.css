@@ -1,0 +1,47 @@
+/* Sticky footer styles
+-------------------------------------------------- */
+html {
+    position: relative;
+    min-height: 100%;
+}
+body {
+    /* Margin bottom by footer height */
+    margin-bottom: 30px;
+}
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    /* Set the fixed height of the footer here */
+    height: 30px;
+}
+
+h1 {
+    margin-top: 0;
+}
+
+/* Charts
+-------------------------------------------------- */
+.chart {
+    width: 100%;
+}
+
+#price_by_time_chart.stacked g.stack._0 .area,
+#price_by_dom_chart.stacked g.stack._0 .area {
+    fill: none;
+}
+
+#price_by_time_chart.stacked g.stack._1 .line,
+#price_by_dom_chart.stacked g.stack._1 .line {
+    stroke: #1f77b4;
+}
+
+#price_by_time_chart.stacked g.stack._0 .line, #price_by_time_chart.stacked g.stack._2 .line,
+#price_by_dom_chart.stacked g.stack._0 .line, #price_by_dom_chart.stacked g.stack._2 .line {
+    stroke: #eee;
+}
+
+#price_by_time_chart.stacked g.stack._1 .area, #price_by_time_chart.stacked g.stack._2 .area,
+#price_by_dom_chart.stacked g.stack._1 .area, #price_by_dom_chart.stacked g.stack._2 .area {
+    fill: #aaa;
+}
