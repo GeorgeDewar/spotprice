@@ -23,46 +23,106 @@ DIST_DIR = File.join(ROOT, "dist")
 CACHE_DIR = File.join(ROOT, "tmp", "emi")
 NODES_CSV = File.join(ROOT, "data", "nodes.csv")
 
-EMI_BASE = "https://www.emi.ea.govt.nz/Wholesale/Datasets"
-PRICES_MONTH_URL = "#{EMI_BASE}/DispatchAndPricing/FinalEnergyPrices/ByMonth/%s_FinalEnergyPrices.csv"
-PRICES_DAY_URL = "#{EMI_BASE}/DispatchAndPricing/FinalEnergyPrices/%s_FinalEnergyPrices.csv"
-GENERATION_MONTH_URL = "#{EMI_BASE}/Generation/Generation_MD/%s_Generation_MD.csv"
+# EMI's website only redirects to its files in Azure storage, and it sometimes hangs, so go straight to the storage and
+# keep the website as a fallback in case the files ever move
+STORAGE_BASE = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale"
+WEBSITE_BASE = "https://www.emi.ea.govt.nz/Wholesale/Datasets"
+PRICES_MONTH_PATH = "DispatchAndPricing/FinalEnergyPrices/ByMonth/%s_FinalEnergyPrices.csv"
+PRICES_DAY_PATH = "DispatchAndPricing/FinalEnergyPrices/%s_FinalEnergyPrices.csv"
+GENERATION_MONTH_PATH = "Generation/Generation_MD/%s_Generation_MD.csv"
+
+TIMEOUT = 20 # seconds to connect, and to wait for each chunk of a response
+RETRY_DELAYS = [2, 5, 15, 30].freeze # seconds to wait after each failed attempt; the fifth failure is final
 
 OFFLINE = ARGV.include?("--offline")
 WANTED_FILES = []
+$storage_down = false
+$website_down = false
 
 def log(msg)
   $stdout.puts msg
   $stdout.flush
 end
 
-# Returns the local path of a cached EMI file, downloading it if needed. Returns nil if it isn't published (404).
+class DownloadError < StandardError; end
+
+# Makes one attempt to download a URL, following redirects. Returns the body, or nil if it doesn't exist (404).
+def download_once(url)
+  uri = URI(url)
+  5.times do
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: TIMEOUT,
+                               read_timeout: TIMEOUT, max_retries: 0) { |http| http.get(uri.request_uri) }
+    case response
+    when Net::HTTPRedirection then uri = URI.join(uri.to_s, response["location"])
+    when Net::HTTPSuccess then return response.body
+    when Net::HTTPNotFound then return nil
+    else raise DownloadError, "HTTP #{response.code} from #{uri.host}"
+    end
+  end
+  raise DownloadError, "too many redirects"
+rescue Timeout::Error, SystemCallError, SocketError, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError,
+       Net::HTTPBadResponse => e
+  raise DownloadError, "#{e.class}: #{e.message}"
+end
+
+# As download_once, but retries failures. A 404 is an answer, not a failure, so it isn't retried.
+def download(url, delays: RETRY_DELAYS)
+  attempt = 0
+  begin
+    attempt += 1
+    download_once(url)
+  rescue DownloadError => e
+    log "  attempt #{attempt} of #{delays.size + 1} failed for #{url} (#{e.message})"
+    raise DownloadError, "Could not download #{url}: #{e.message}" if attempt > delays.size
+
+    sleep delays[attempt - 1]
+    retry
+  end
+end
+
+# Downloads a file from the storage, or failing that the website. Returns nil if it isn't published.
+def download_dataset(path)
+  unless $storage_down
+    begin
+      body = download("#{STORAGE_BASE}/#{path}")
+      return body if body
+    rescue DownloadError
+      log "  storage unavailable, using the website instead"
+      $storage_down = true
+    end
+  end
+  return download("#{WEBSITE_BASE}/#{path}") if $storage_down
+
+  # The storage says it doesn't exist. Usually it just isn't published yet, but check with the website in case the files
+  # have moved. This is only a double-check, so don't retry, and stop asking if the website isn't responding.
+  return nil if $website_down
+
+  begin
+    body = download("#{WEBSITE_BASE}/#{path}", delays: [])
+    log "  WARNING: #{path} is on the website but not in the storage; STORAGE_BASE may be out of date" if body
+    body
+  rescue DownloadError
+    $website_down = true
+    nil
+  end
+end
+
+# Returns the local path of a cached EMI file, downloading it if needed. Returns nil if it isn't published.
 # Published files never change, so anything already in the cache is used as-is.
-def fetch(url)
-  path = File.join(CACHE_DIR, File.basename(URI(url).path))
+def fetch(dataset_path)
+  path = File.join(CACHE_DIR, File.basename(dataset_path))
   WANTED_FILES << path
   return path if File.exist?(path)
   return nil if OFFLINE
 
-  uri = URI(url)
-  5.times do
-    response = Net::HTTP.get_response(uri)
-    case response
-    when Net::HTTPRedirection
-      uri = URI.join(uri.to_s, response["location"])
-    when Net::HTTPSuccess
-      FileUtils.mkdir_p(CACHE_DIR)
-      File.binwrite("#{path}.part", response.body)
-      File.rename("#{path}.part", path)
-      log "  downloaded #{File.basename(path)} (#{response.body.bytesize / 1024} KiB)"
-      return path
-    when Net::HTTPNotFound
-      return nil
-    else
-      raise "HTTP #{response.code} fetching #{uri}"
-    end
-  end
-  raise "Too many redirects fetching #{url}"
+  body = download_dataset(dataset_path)
+  return nil unless body
+
+  FileUtils.mkdir_p(CACHE_DIR)
+  File.binwrite("#{path}.part", body)
+  File.rename("#{path}.part", path)
+  log "  downloaded #{File.basename(path)} (#{body.bytesize / 1024} KiB)"
+  path
 end
 
 # Go back 13 months to make sure there are 12 full months of data. Last month's file normally appears early in the
@@ -73,11 +133,11 @@ months = (0..13).map { |i| (today << (13 - i)).then { |d| Date.new(d.year, d.mon
 log "Fetching price data..."
 price_files = []
 months.each do |month|
-  if (path = fetch(format(PRICES_MONTH_URL, month.strftime("%Y%m"))))
+  if (path = fetch(format(PRICES_MONTH_PATH, month.strftime("%Y%m"))))
     price_files << path
   else
     (month..[month.next_month - 1, today].min).each do |day|
-      path = fetch(format(PRICES_DAY_URL, day.strftime("%Y%m%d")))
+      path = fetch(format(PRICES_DAY_PATH, day.strftime("%Y%m%d")))
       price_files << path if path
     end
   end
@@ -85,7 +145,7 @@ end
 raise "No price data found" if price_files.empty?
 
 log "Fetching generation data..."
-generation_files = months.filter_map { |month| fetch(format(GENERATION_MONTH_URL, month.strftime("%Y%m"))) }
+generation_files = months.filter_map { |month| fetch(format(GENERATION_MONTH_PATH, month.strftime("%Y%m"))) }
 
 # Drop cached files that have fallen out of the window (and daily files superseded by a monthly one)
 (Dir[File.join(CACHE_DIR, "*.csv")] - WANTED_FILES).each { |path| File.delete(path) }

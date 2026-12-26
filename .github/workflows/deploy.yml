@@ -22,7 +22,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Newer runner images only have the latest patch of each Ruby series, so don't pin .ruby-version's exact patch
       - uses: ruby/setup-ruby@v1
@@ -31,7 +31,7 @@ jobs:
           bundler-cache: true
 
       # Published EMI files never change, so keep them between runs rather than downloading ~150 MB every day
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: tmp/emi
           key: emi-${{ github.run_id }}
@@ -39,9 +39,9 @@ jobs:
 
       - run: bundle exec ruby scripts/build.rb
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -60,4 +60,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
